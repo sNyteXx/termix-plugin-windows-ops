@@ -1,0 +1,71 @@
+{
+  "id": "windows-ops",
+  "name": "Windows Operations",
+  "version": "0.1.0",
+  "description": "Inspect Active Directory, RDS, Hyper-V, print and file servers and guide Windows maintenance over WinRM.",
+  "author": {
+    "name": "sNyteXx",
+    "url": "https://github.com/sNyteXx"
+  },
+  "license": "Apache-2.0",
+  "repository": "https://github.com/sNyteXx/termix-plugin-windows-ops",
+  "docs": "https://github.com/sNyteXx/termix-plugin-windows-ops/tree/main/docs",
+  "category": "Infrastructure",
+  "icon": "MonitorCog",
+  "features": [
+    "Find accounts, groups, password expiry and locked accounts",
+    "Find users on tagged RDS hosts and inspect FSLogix events",
+    "Review Hyper-V, print jobs, SMB locks and NTFS permissions",
+    "Compare running services before and after maintenance and copy a report"
+  ],
+  "env": [],
+  "engine": {
+    "termix": ">=26.12.0",
+    "api": "^2.9"
+  },
+  "capabilities": ["network:serve", "ui:surface", "hosts:read"],
+  "requires": [
+    {
+      "service": "winrm.run",
+      "versionRange": "^1.0.0",
+      "optional": true
+    }
+  ],
+  "contributes": {
+    "tabs": [
+      {
+        "id": "windows-ops",
+        "titleKey": "plugin.name",
+        "icon": "MonitorCog",
+        "openFrom": ["rail", "palette"]
+      }
+    ],
+    "permissions": [
+      {
+        "name": "read",
+        "titleKey": "readTitle",
+        "descriptionKey": "readDescription",
+        "defaultRoles": ["admin"]
+      },
+      {
+        "name": "manage",
+        "titleKey": "manageTitle",
+        "descriptionKey": "manageDescription",
+        "defaultRoles": ["admin"]
+      }
+    ],
+    "settings": {
+      "admin": [
+        {
+          "key": "allowChanges",
+          "type": "boolean",
+          "labelKey": "allowChanges",
+          "descriptionKey": "changePolicy",
+          "default": false
+        }
+      ]
+    }
+  },
+  "locales": "locales",
+  "platforms": ["linux", "win32", "darwin"]
+}
