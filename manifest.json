@@ -1,7 +1,7 @@
 {
   "id": "windows-ops",
   "name": "Windows Operations",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Inspect Active Directory, RDS, Hyper-V, print and file servers and guide Windows maintenance over WinRM.",
   "author": {
     "name": "sNyteXx",

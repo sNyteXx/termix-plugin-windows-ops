@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MonitorCog } from "lucide-react";
 import {
   usePermission,
@@ -58,7 +58,13 @@ function Table({ rows }: { rows: Row[] }) {
   );
 }
 type HostResult = { host: string; result?: Result };
-export function WindowsOps({ app }: { app: TermixApp }) {
+export function WindowsOps({
+  app,
+  isVisible,
+}: {
+  app: TermixApp;
+  isVisible: boolean;
+}) {
   const { t } = useTranslation();
   const allowed = usePermission("read");
   const { hosts: allHosts, loaded } = useHosts();
@@ -84,8 +90,14 @@ export function WindowsOps({ app }: { app: TermixApp }) {
   const [before, setBefore] = useState<Snapshot>();
   const [report, setReport] = useState<ReturnType<typeof compare>>();
   const [filter, setFilter] = useState("");
+  const [opened, setOpened] = useState(isVisible);
+  const mounted = useRef(false);
   useEffect(() => {
-    if (!allowed) return;
+    if (isVisible) setOpened(true);
+  }, [isVisible]);
+  useEffect(() => {
+    if (!opened || !allowed) return;
+    mounted.current = true;
     let active = true;
     app.api
       .get<{ queries: Entry[] }>("/catalog")
@@ -100,8 +112,9 @@ export function WindowsOps({ app }: { app: TermixApp }) {
       });
     return () => {
       active = false;
+      mounted.current = false;
     };
-  }, [app, allowed]);
+  }, [app, allowed, opened]);
   const choices = entries.filter((q) => q.id.startsWith(tab + "-"));
   const entry = choices.find((q) => q.id === selected) ?? choices[0];
   const farm = hosts.filter((h) => h.tags?.includes("role:rdsh"));
@@ -127,6 +140,7 @@ export function WindowsOps({ app }: { app: TermixApp }) {
     if (after) setReport(undefined);
     try {
       for (const h of targets) {
+        if (!mounted.current) break;
         const id = Number(h.id);
         try {
           const { data } = await app.api.post<Result>("/query", {
@@ -410,12 +424,16 @@ export function activate(app: TermixApp) {
   const id = "windows-ops",
     titleKey = "plugin.name",
     icon = MonitorCog;
-  app.registerTab(id, () => <WindowsOps app={app} />, {
-    titleKey,
-    icon,
-    hostless: true,
-    singleton: true,
-  });
+  app.registerTab(
+    id,
+    ({ isVisible }) => <WindowsOps app={app} isVisible={isVisible} />,
+    {
+      titleKey,
+      icon,
+      hostless: true,
+      singleton: true,
+    },
+  );
   app.registerRailItem({
     id,
     titleKey,

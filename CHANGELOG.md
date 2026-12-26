@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+### Changed
+
+- Restored tabs wait until first shown to fetch the catalog. Closing a farm search skips any remaining hosts.
+
 ## 0.1.0
 
 ### Added

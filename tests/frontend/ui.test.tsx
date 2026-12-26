@@ -1,4 +1,10 @@
-import { render, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  render,
+  fireEvent,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import type { TermixApp } from "@termix-ssh/plugin-sdk/frontend";
 import { WindowsOps } from "../../src/frontend/index";
@@ -35,6 +41,33 @@ vi.mock("@termix-ssh/plugin-sdk/ui", () => ({
     </select>
   ),
 }));
+it("waits for the tab and stops dispatching farm reads when it closes", async () => {
+  const get = vi.fn().mockResolvedValue({
+    data: { queries: [{ id: "ad-users" }, { id: "rds-sessions" }] },
+  });
+  let finish!: () => void;
+  const first = new Promise<void>((resolve) => (finish = resolve));
+  const post = vi.fn(async () => {
+    await first;
+    return { data: { rows: [] } };
+  });
+  const app = { api: { get, post } } as unknown as TermixApp;
+  const view = render(<WindowsOps app={app} isVisible={false} />);
+  expect(get).not.toHaveBeenCalled();
+  view.rerender(<WindowsOps app={app} isVisible />);
+  fireEvent.click(await screen.findByText("tabs.rds"));
+  view.rerender(<WindowsOps app={app} isVisible={false} />);
+  view.rerender(<WindowsOps app={app} isVisible />);
+  expect(get).toHaveBeenCalledTimes(1);
+  fireEvent.change(screen.getAllByRole("combobox")[1], {
+    target: { value: "farm" },
+  });
+  fireEvent.click(screen.getByText("read"));
+  view.unmount();
+  await act(async () => finish());
+  expect(post).toHaveBeenCalledTimes(1);
+});
+
 it("shows partial farm results and requires a separate click for a single-host action", async () => {
   const post = vi
     .fn()
@@ -56,7 +89,7 @@ it("shows partial farm results and requires a separate click for a single-host a
       }),
     },
   } as unknown as TermixApp;
-  render(<WindowsOps app={app} />);
+  render(<WindowsOps app={app} isVisible />);
   fireEvent.click(await screen.findByText("tabs.rds"));
   const [task, host] = screen.getAllByRole("combobox");
   fireEvent.change(host, { target: { value: "farm" } });
